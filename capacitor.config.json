@@ -17,9 +17,9 @@
       "enabled": true
     },
     "SplashScreen": {
-      "launchShowDuration": 1500,
-      "backgroundColor": "#2563eb",
-      "showSpinner": true,
+      "launchShowDuration": 900,
+      "backgroundColor": "#0A1E4E",
+      "showSpinner": false,
       "spinnerColor": "#ffffff"
     },
     "StatusBar": {

@@ -1,6 +1,6 @@
 {
   "name": "q07-admin-ios",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Q07 管理助手 iOS App",
   "main": "index.js",
   "scripts": {
