@@ -32,6 +32,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .remember-row{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--sub);
   margin:-4px 0 12px;padding-left:2px;-webkit-user-select:none;user-select:none}
 .remember-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);flex:none}
+.btn-ghost{width:100%;padding:11px;border:1.5px solid var(--border);border-radius:12px;
+  background:transparent;color:var(--sub);font-size:14px;font-weight:500}
+.btn-ghost:active{background:rgba(37,99,235,.06)}
 .btn{width:100%;padding:15px;border:none;border-radius:12px;font-size:17px;font-weight:600;
   cursor:pointer;transition:opacity .15s}
 .btn:active{opacity:.75}
@@ -130,7 +133,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
     <div id="login-err" class="err-msg"></div>
     <button class="btn btn-primary" onclick="doLogin()">登 录</button>
     <div style="margin-top:18px">
-      <input id="server-url" class="f-input" type="url" placeholder="服务器地址" style="font-size:13px;padding:10px 14px">
+      <input id="server-url" class="f-input" type="url" placeholder="服务器地址（只填到端口，不要带 /app）" style="font-size:13px;padding:10px 14px;margin-bottom:8px">
+      <button class="btn-ghost" onclick="testServer()">测试服务器连接</button>
     </div>
   </div>
 </div>
@@ -320,7 +324,18 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 // ============================================================
 const $ = id => document.getElementById(id);
 let TOKEN = localStorage.getItem('q07_token') || '';
-let BASE = localStorage.getItem('q07_server') || 'http://1rh5wd512152.vicp.fun:8850';
+const DEFAULT_BASE = 'http://1rh5wd512152.vicp.fun:8850';
+// 地址规范化：补协议、去尾部斜杠、自动剥掉误加的 /app、/v1/app
+function normalizeBase(u) {
+  u = String(u || '').trim();
+  if (!u) return DEFAULT_BASE;
+  if (!/^https?:\/\//i.test(u)) u = 'http://' + u;
+  u = u.replace(/\/+$/, '');
+  u = u.replace(/\/v1\/app$/i, '').replace(/\/app$/i, '');
+  u = u.replace(/\/+$/, '');
+  return u || DEFAULT_BASE;
+}
+let BASE = normalizeBase(localStorage.getItem('q07_server') || DEFAULT_BASE);
 let USER = {};
 let ALL_CARDS = [], ALL_ORDERS = [];
 
@@ -340,7 +355,7 @@ async function api(path, method = 'GET', body = null) {
     if (r.status === 401) { doLogout(); return d; }
     return d;
   } catch (e) {
-    return { ok: 0, err: '网络错误：' + e.message };
+    return { ok: 0, err: '网络错误：' + e.message + '（请求 ' + BASE + path + '）' };
   }
 }
 
@@ -379,11 +394,35 @@ function tryAutoLogin() {
   doLogin(true);
 }
 
+// 服务器连通性自检：能连上且返回 JSON 才说明地址写对了
+async function testServer() {
+  const u = normalizeBase($('server-url').value || BASE);
+  $('server-url').value = u;
+  BASE = u;
+  $('login-err').textContent = '正在测试 ' + u + ' …';
+  try {
+    const r = await fetch(u + '/v1/app/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+    });
+    const t = await r.text();
+    if (/^\s*\{/.test(t)) {
+      $('login-err').textContent = '✅ 服务器正常（HTTP ' + r.status + '），可以登录了';
+    } else if (r.status === 404) {
+      $('login-err').textContent = '⚠️ 能连上但接口不存在：地址可能多写了 /app 或端口不对';
+    } else {
+      $('login-err').textContent = '⚠️ 连上了但返回异常（HTTP ' + r.status + '），地址可能不对';
+    }
+  } catch (e) {
+    $('login-err').textContent = '❌ 连不上：' + e.message + '｜检查手机网络、地址有无空格、服务端是否开机';
+  }
+}
+
 async function doLogin(silent) {
   const phone = $('login-phone').value.trim();
   const pw = $('login-pw').value;
   if (!phone || !pw) { if (!silent) $('login-err').textContent = '请输入手机号和密码'; return; }
-  BASE = $('server-url').value.trim() || BASE;
+  BASE = normalizeBase($('server-url').value || BASE);
+  $('server-url').value = BASE;
   localStorage.setItem('q07_server', BASE);
   showLoading(true);
   const d = await api('/v1/app/login', 'POST', { phone, password: pw });

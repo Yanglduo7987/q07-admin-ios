@@ -4,9 +4,18 @@
   "webDir": "www",
   "server": {
     "androidScheme": "https",
-    "iosScheme": "https"
+    "iosScheme": "https",
+    "allowNavigation": [
+      "1rh5wd512152.vicp.fun",
+      "*.vicp.fun",
+      "q07-box.tail99b3db.ts.net",
+      "*.ts.net"
+    ]
   },
   "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
     "SplashScreen": {
       "launchShowDuration": 1500,
       "backgroundColor": "#2563eb",
