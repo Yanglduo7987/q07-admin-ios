@@ -389,7 +389,7 @@ let ALL_CARDS = [], ALL_ORDERS = [];
 $('server-url').value = BASE;
 
 // ---- 版本与网络通道 ----
-const APP_VER = '1.6.0';
+const APP_VER = '1.7.0';
 // Capacitor 原生 HTTP（URLSession）：不受 WebView 跨域限制，ATS 已在 Info.plist 放开
 function nativeHttp() {
   try {
@@ -956,6 +956,66 @@ function fmtTime(ts) {
   const d = new Date(ts * 1000);
   return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
+
+// ---- 左右滑动切换页面 ----
+var TAB_ORDER = ['page-home', 'page-cards', 'page-orders', 'page-more'];
+var TAB_NAME = { 'page-home': '概览', 'page-cards': '卡密', 'page-orders': '订单', 'page-more': '更多' };
+var _swX = 0, _swY = 0, _swOn = false, _swLock = '';
+function pageSlideFx(dir) {
+  var el = document.querySelector('.page.active');
+  if (!el || !el.animate) return;
+  try {
+    el.animate(
+      [{ transform: 'translateX(' + (dir > 0 ? 28 : -28) + 'px)', opacity: 0.55 },
+       { transform: 'translateX(0)', opacity: 1 }],
+      { duration: 190, easing: 'ease-out' });
+  } catch (e) {}
+}
+function goTab(dir) {
+  var id = activePageId();
+  // 子页（告警/日志）右滑直接回「更多」
+  if (id === 'page-alerts' || id === 'page-logs') {
+    if (dir < 0) { showPage('page-more'); pageSlideFx(dir); }
+    return;
+  }
+  var i = TAB_ORDER.indexOf(id);
+  if (i < 0) return;
+  var j = i + dir;
+  if (j < 0 || j >= TAB_ORDER.length) return;
+  showPage(TAB_ORDER[j]);
+  pageSlideFx(dir);
+}
+document.addEventListener('touchstart', function(e) {
+  if ($('dlg-mask').classList.contains('show')) { _swOn = false; return; }
+  if (_prBusy) { _swOn = false; return; }
+  var id = activePageId();
+  if (id === 'page-login') { _swOn = false; return; }
+  // 横向可滚动的筛选条、输入框上不做切页手势
+  if (e.target && e.target.closest && e.target.closest('.filter-row, input, textarea')) { _swOn = false; return; }
+  var t = e.touches[0];
+  _swX = t.clientX; _swY = t.clientY; _swOn = true; _swLock = '';
+}, { passive: true });
+document.addEventListener('touchmove', function(e) {
+  if (!_swOn) return;
+  if (_prStart !== null && _prPull > 8) { _swOn = false; return; } // 已进入下拉刷新就不横滑
+  var t = e.touches[0];
+  var dx = t.clientX - _swX, dy = t.clientY - _swY;
+  if (!_swLock && (Math.abs(dx) > 14 || Math.abs(dy) > 14)) {
+    _swLock = Math.abs(dx) > Math.abs(dy) * 1.4 ? 'x' : 'y';
+  }
+  if (_swLock === 'x' && e.cancelable) e.preventDefault();
+}, { passive: false });
+document.addEventListener('touchend', function(e) {
+  if (!_swOn) return;
+  _swOn = false;
+  if (_swLock !== 'x') return;
+  var t = (e.changedTouches && e.changedTouches[0]) || null;
+  if (!t) return;
+  var dx = t.clientX - _swX, dy = t.clientY - _swY;
+  if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+  goTab(dx < 0 ? 1 : -1); // 左滑→下一个页面，右滑→上一个页面
+}, { passive: true });
+
 
 // ---- Init ----
 console.log('[Q07] API BASE =', BASE, 'ver', APP_VER);
