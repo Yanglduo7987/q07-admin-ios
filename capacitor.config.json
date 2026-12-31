@@ -1,0 +1,24 @@
+{
+  "appId": "com.q07.admin",
+  "appName": "Q07管理助手",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "backgroundColor": "#2563eb",
+      "showSpinner": true,
+      "spinnerColor": "#ffffff"
+    },
+    "StatusBar": {
+      "style": "DARK"
+    }
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#f2f4f8"
+  }
+}

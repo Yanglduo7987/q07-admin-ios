@@ -1,0 +1,63 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 安装依赖
+        run: npm install --no-fund --no-audit
+
+      - name: 生成 iOS 工程
+        run: npx cap add ios
+
+      - name: 同步网页资源
+        run: npx cap sync ios
+
+      - name: 写入 ATS 与中文名
+        run: |
+          PLIST="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Q07管理助手" "$PLIST" || true
+
+      - name: 生成 App 图标
+        run: |
+          if [ -f "resources/icon.png" ]; then
+            npm i -D @capacitor/assets >/dev/null 2>&1 || true
+            npx capacitor-assets generate --ios || true
+          fi
+
+      - name: 编译（不签名）
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace \
+            -scheme App -configuration Release -sdk iphoneos \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            clean archive
+
+      - name: 打包成 ipa
+        run: |
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" "$RUNNER_TEMP/Payload/"
+          cd "$RUNNER_TEMP" && zip -qr Q07-admin-unsigned.ipa Payload
+          ls -lh "$RUNNER_TEMP/Q07-admin-unsigned.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Q07-admin-ipa
+          path: ${{ runner.temp }}/Q07-admin-unsigned.ipa
+          if-no-files-found: error

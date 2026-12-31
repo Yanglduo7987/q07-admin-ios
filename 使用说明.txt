@@ -1,0 +1,83 @@
+Q07 管理助手 · iOS 出 ipa 说明
+=====================================
+这个东西为什么自己出不了 ipa：
+  苹果的 iOS 编译链只装在 macOS 上（Xcode），Windows 上无论用什么工具
+  都编不出能装的 ipa。Expo 云编译也要 Apple 开发者账号（$99/年）才能出
+  可安装的包。所以这里把工程做成一包，你只需要在 Mac 上跑一遍。
+
+一、你要准备的东西（三选一）
+-------------------------------------
+A. 借/租一台 Mac，1 小时够用
+   - 借朋友的 MacBook 最省事
+   - 或租云 Mac：MacinCloud / MacStadium，按小时计费，约 $1/小时
+   - 淘宝搜"云 Mac 按小时"，几十块也能租到
+B. 淘宝/闲鱼搜"iOS 代打包 企业签"，把本 zip 给对方，几十~一百多块出 ipa
+C. 有 Apple 开发者账号（$99/年）→ 用 expo备用\ 那套跑 eas build 云编译
+
+二、Mac 上的操作（A 方案，5 步 10 分钟）
+-------------------------------------
+1. Mac 上装 Xcode：App Store 搜 Xcode，免费，约 7GB，装完打开一次同意协议
+2. 装 Node.js：https://nodejs.org 下 20 LTS，一路下一步
+3. 解压本 zip，双击 出包.command
+   - 若提示"无法打开，因为来自身份不明的开发者"：
+     右键该文件 → 打开 → 弹窗里再点"打开"
+   - 若双击没反应：打开"终端"，输入 chmod +x 后把文件拖进终端，回车，
+     再双击它
+4. 脚本会自动 npm install → 生成 ios 工程 → 写入 http 白名单 → 打开 Xcode
+   首次约 3-5 分钟
+5. Xcode 里：
+   a. 左侧点 App 工程 → Signing & Capabilities → Team 选你的 Apple ID
+      （没有账号点 Add an Account，用普通 Apple ID 登录就行，免费）
+   b. Bundle Identifier 默认 com.q07.admin，若提示被占用就改成
+      com.你的名字.q07admin
+   c. 顶部设备选你的 iPhone（先用数据线连 Mac），点 ▶ Run
+      → 手机上会出现 Q07管理助手，能直接打开
+
+三、要一个 .ipa 文件（想用爱思助手/朋友手机装）
+-------------------------------------
+Xcode 菜单：Product → Archive
+  等编译完 → Organizer 窗口弹出 → Distribute App
+  → 选 Development → Next → Export → 选个文件夹
+  里面就是 Q07管理助手.ipa
+
+四、装到 iPhone 上（Windows 电脑就能做）
+-------------------------------------
+- Sideloadly（推荐，免费）：装好后拖入 ipa，填 Apple ID，开始，手机信任描述文件
+- 爱思助手：工具箱 → IPA 签名 → 选 ipa → 用你的 Apple ID 签 → 安装
+- AltStore：AltServer 在 Windows 跑，手机同 Wi-Fi 推送安装
+
+注意：
+  * 免费 Apple ID 签的 App 只有 7 天有效期，到期打不开，重签一次即可
+    （手机上数据不会丢）
+  * 一台设备同时最多 3 个自签 App
+  * 想永久不过期 → 买开发者账号（$99/年）或用企业签服务
+
+五、改接口地址 / 改功能
+-------------------------------------
+- 接口地址在 www\index.html 第 319 行：
+    let BASE = localStorage.getItem('q07_server') || 'http://1rh5wd512152.vicp.fun:8850';
+  改完重新双击 出包.command 即可（ios 目录已存在时会直接 sync）
+- 登录页也能直接改服务器地址，会存在手机上，下次自动用
+- 界面/功能全在 www\index.html 里，改完 sync 一次就生效
+
+六、目录说明
+-------------------------------------
+www\            网页本体（index.html + 图标 + 启动图），App 装的就是它
+package.json    Capacitor 依赖声明
+capacitor.config.json  App 名、包名 com.q07.admin、启动画面配置
+resources\      1024 图标与启动图，脚本用来自动生成全套 iOS 图标
+出包.command    Mac 上一键出工程并打开 Xcode
+expo备用\       另一套 React Native 工程，只有走 EAS 云编译时才用
+                （需要 Apple 开发者账号）
+
+七、常见问题
+-------------------------------------
+Q: 打开 App 白屏？
+A: 检查接口是否通：手机浏览器直接访问 http://1rh5wd512152.vicp.fun:8850
+   打不开就是服务器/穿透那边的问题，跟 App 无关
+Q: 提示"不受信任的开发者"？
+A: 手机 设置 → 通用 → VPN与设备管理 → 信任你的 Apple ID
+Q: Xcode 报 Signing 错误？
+A: Team 没选，或 Bundle Identifier 被别人占了，改个后缀
+Q: 想把 App 名字改成别的？
+A: capacitor.config.json 里 appName，或 Xcode 里 Display Name

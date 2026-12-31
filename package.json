@@ -1,0 +1,21 @@
+{
+  "name": "q07-admin-ios",
+  "version": "1.0.0",
+  "description": "Q07 管理助手 iOS App",
+  "main": "index.js",
+  "scripts": {
+    "build": "echo 'web assets already in www/'",
+    "cap:sync": "npx cap sync ios",
+    "cap:open": "npx cap open ios",
+    "ios:build": "npx cap sync ios && echo 'Now open ios/App in Xcode and build'"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/ios": "^6.0.0",
+    "@capacitor/splash-screen": "^6.0.0",
+    "@capacitor/status-bar": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}

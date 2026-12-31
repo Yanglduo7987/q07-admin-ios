@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Q07 管理助手</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#f2f4f8;--card:#fff;--text:#1a1d26;--sub:#6b7280;--accent:#2563eb;
+  --green:#16a34a;--red:#dc2626;--orange:#f59e0b;--border:#e5e7eb;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--sub:#94a3b8;--border:#334155}
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);min-height:100vh;padding-top:var(--safe-top)}
+.page{display:none;flex-direction:column;min-height:calc(100vh - var(--safe-top))}
+.page.active{display:flex}
+/* ===== Login ===== */
+.login-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;padding:32px 28px}
+.logo{text-align:center;margin-bottom:36px}
+.logo h1{font-size:28px;font-weight:700;letter-spacing:2px}
+.logo p{color:var(--sub);font-size:14px;margin-top:6px}
+.f-input{width:100%;padding:14px 16px;border:1.5px solid var(--border);border-radius:12px;
+  font-size:16px;background:var(--card);color:var(--text);margin-bottom:14px;outline:none;
+  transition:border .2s}
+.f-input:focus{border-color:var(--accent)}
+.btn{width:100%;padding:15px;border:none;border-radius:12px;font-size:17px;font-weight:600;
+  cursor:pointer;transition:opacity .15s}
+.btn:active{opacity:.75}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-danger{background:var(--red);color:#fff}
+.btn-outline{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.err-msg{color:var(--red);font-size:14px;text-align:center;margin:10px 0;min-height:20px}
+/* ===== Header ===== */
+.header{display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;background:var(--card);border-bottom:1px solid var(--border)}
+.header h2{font-size:18px;font-weight:600}
+.header .btn-text{background:none;border:none;color:var(--accent);font-size:15px;cursor:pointer;padding:4px 8px}
+/* ===== Tabs ===== */
+.tab-bar{display:flex;background:var(--card);border-top:1px solid var(--border);
+  padding-bottom:var(--safe-bottom);position:fixed;bottom:0;left:0;right:0;z-index:100}
+.tab-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 0 6px;
+  cursor:pointer;color:var(--sub);font-size:11px;transition:color .2s}
+.tab-item.active{color:var(--accent)}
+.tab-icon{font-size:22px;margin-bottom:2px}
+/* ===== Content ===== */
+.content{flex:1;padding:16px 14px 80px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px}
+.stat-card{background:var(--card);border-radius:14px;padding:16px 12px;text-align:center;
+  border:1px solid var(--border)}
+.stat-num{font-size:28px;font-weight:700;line-height:1.2}
+.stat-label{font-size:12px;color:var(--sub);margin-top:4px}
+.stat-num.green{color:var(--green)}.stat-num.orange{color:var(--orange)}.stat-num.red{color:var(--red)}
+/* ===== Cards list ===== */
+.section-title{font-size:15px;font-weight:600;margin:14px 0 10px;display:flex;
+  align-items:center;justify-content:space-between}
+.card-item{background:var(--card);border-radius:12px;padding:14px 16px;margin-bottom:10px;
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-info{flex:1;min-width:0}
+.card-code{font-size:15px;font-weight:600;font-family:"SF Mono",monospace;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-meta{font-size:12px;color:var(--sub);margin-top:4px;display:flex;gap:10px;flex-wrap:wrap}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:500}
+.badge-green{background:#dcfce7;color:#166534}
+.badge-gray{background:#f3f4f6;color:#6b7280}
+.badge-red{background:#fee2e2;color:#991b1b}
+.badge-blue{background:#dbeafe;color:#1e40af}
+.badge-orange{background:#fef3c7;color:#92400e}
+.card-actions{display:flex;gap:8px;flex-shrink:0}
+.btn-sm{padding:6px 14px;border-radius:8px;font-size:13px;border:none;cursor:pointer;font-weight:500}
+.btn-sm-green{background:#dcfce7;color:#166534}
+.btn-sm-red{background:#fee2e2;color:#991b1b}
+.btn-sm-blue{background:#dbeafe;color:#1e40af}
+/* ===== Order item ===== */
+.order-item{background:var(--card);border-radius:12px;padding:14px 16px;margin-bottom:10px;
+  border:1px solid var(--border)}
+.order-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.order-no{font-size:14px;font-weight:600;font-family:"SF Mono",monospace}
+.order-body{font-size:13px;color:var(--sub);line-height:1.6}
+.order-actions{display:flex;gap:10px;margin-top:10px}
+/* ===== Form modal ===== */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;
+  align-items:flex-end;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border-radius:20px 20px 0 0;padding:24px 20px;
+  padding-bottom:calc(24px + var(--safe-bottom));width:100%;max-height:80vh;overflow-y:auto;
+  animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal h3{font-size:18px;margin-bottom:18px;text-align:center}
+.modal-actions{display:flex;gap:12px;margin-top:18px}
+.modal-actions .btn{flex:1}
+/* ===== Misc ===== */
+.empty{text-align:center;color:var(--sub);padding:40px 20px;font-size:14px}
+.spinner{display:inline-block;width:20px;height:20px;border:2.5px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);display:none;
+  align-items:center;justify-content:center;z-index:300}
+.loading-overlay.show{display:flex}
+.toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#333;color:#fff;
+  padding:12px 24px;border-radius:10px;font-size:14px;z-index:400;opacity:0;
+  transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+.filter-row{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px}
+.filter-btn{padding:7px 16px;border-radius:20px;font-size:13px;border:1.5px solid var(--border);
+  background:var(--card);color:var(--sub);cursor:pointer;white-space:nowrap;transition:all .2s}
+.filter-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(37,99,235,.08)}
+</style>
+</head>
+<body>
+
+<!-- ==================== LOGIN ==================== -->
+<div id="page-login" class="page active">
+  <div class="login-wrap">
+    <div class="logo">
+      <h1>Q07 管理助手</h1>
+      <p>卡密管理 · 订单管理 · 风控告警</p>
+    </div>
+    <input id="login-phone" class="f-input" type="tel" placeholder="手机号" maxlength="11">
+    <input id="login-pw" class="f-input" type="password" placeholder="密码">
+    <div id="login-err" class="err-msg"></div>
+    <button class="btn btn-primary" onclick="doLogin()">登 录</button>
+    <div style="margin-top:18px">
+      <input id="server-url" class="f-input" type="url" placeholder="服务器地址" style="font-size:13px;padding:10px 14px">
+    </div>
+  </div>
+</div>
+
+<!-- ==================== HOME ==================== -->
+<div id="page-home" class="page">
+  <div class="header">
+    <h2>概览</h2>
+    <button class="btn-text" onclick="doLogout()">退出</button>
+  </div>
+  <div class="content">
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-num green" id="stat-unused">0</div>
+        <div class="stat-label">可用卡密</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num orange" id="stat-used">0</div>
+        <div class="stat-label">已使用</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-total">0</div>
+        <div class="stat-label">总卡密</div>
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-pending">0</div>
+        <div class="stat-label">待确认</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-today">0</div>
+        <div class="stat-label">今日激活</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num red" id="stat-alerts">0</div>
+        <div class="stat-label">风控告警</div>
+      </div>
+    </div>
+    <div class="section-title">待处理订单</div>
+    <div id="pending-orders"><div class="empty">加载中…</div></div>
+    <div class="section-title">最新动态</div>
+    <div id="recent-events"><div class="empty">加载中…</div></div>
+  </div>
+</div>
+
+<!-- ==================== CARDS ==================== -->
+<div id="page-cards" class="page">
+  <div class="header">
+    <h2>卡密管理</h2>
+    <button class="btn-text" onclick="showModal('modal-gen')">+ 发卡</button>
+  </div>
+  <div class="content">
+    <div class="filter-row">
+      <button class="filter-btn active" onclick="filterCards('all',this)">全部</button>
+      <button class="filter-btn" onclick="filterCards('unused',this)">未使用</button>
+      <button class="filter-btn" onclick="filterCards('used',this)">已使用</button>
+      <button class="filter-btn" onclick="filterCards('disabled',this)">已停用</button>
+    </div>
+    <div id="cards-list"><div class="empty">加载中…</div></div>
+  </div>
+</div>
+
+<!-- ==================== ORDERS ==================== -->
+<div id="page-orders" class="page">
+  <div class="header">
+    <h2>订单管理</h2>
+  </div>
+  <div class="content">
+    <div class="filter-row">
+      <button class="filter-btn active" onclick="filterOrders('all',this)">全部</button>
+      <button class="filter-btn" onclick="filterOrders('pending',this)">待确认</button>
+      <button class="filter-btn" onclick="filterOrders('done',this)">已完成</button>
+    </div>
+    <div id="orders-list"><div class="empty">加载中…</div></div>
+  </div>
+</div>
+
+<!-- ==================== MORE ==================== -->
+<div id="page-more" class="page">
+  <div class="header">
+    <h2>更多</h2>
+    <button class="btn-text" onclick="doLogout()">退出登录</button>
+  </div>
+  <div class="content">
+    <div class="card-item" style="cursor:pointer" onclick="showPage('page-alerts')">
+      <div class="card-info">
+        <div class="card-code">风控告警</div>
+        <div class="card-meta">高频扣次 · 一卡多机 · IP 切换</div>
+      </div>
+      <div class="badge badge-red" id="alert-count-badge">0</div>
+    </div>
+    <div class="card-item" style="cursor:pointer" onclick="showPage('page-logs')">
+      <div class="card-info">
+        <div class="card-code">事件日志</div>
+        <div class="card-meta">激活 · 扣次 · 拒绝记录</div>
+      </div>
+    </div>
+    <div class="card-item" style="cursor:pointer" onclick="showModal('modal-paynotice')">
+      <div class="card-info">
+        <div class="card-code">手动报单</div>
+        <div class="card-meta">手动录入收款信息</div>
+      </div>
+    </div>
+    <div class="card-item" style="margin-top:20px">
+      <div class="card-info">
+        <div class="card-code" id="me-info">未登录</div>
+        <div class="card-meta" id="me-server"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ALERTS ==================== -->
+<div id="page-alerts" class="page">
+  <div class="header">
+    <button class="btn-text" onclick="showPage('page-more')">← 返回</button>
+    <h2>风控告警</h2>
+    <span></span>
+  </div>
+  <div class="content">
+    <div id="alerts-list"><div class="empty">加载中…</div></div>
+  </div>
+</div>
+
+<!-- ==================== LOGS ==================== -->
+<div id="page-logs" class="page">
+  <div class="header">
+    <button class="btn-text" onclick="showPage('page-more')">← 返回</button>
+    <h2>事件日志</h2>
+    <span></span>
+  </div>
+  <div class="content">
+    <div id="logs-list"><div class="empty">加载中…</div></div>
+  </div>
+</div>
+
+<!-- ==================== MODALS ==================== -->
+<div id="modal-gen" class="modal-overlay" onclick="if(event.target===this)hideModal('modal-gen')">
+  <div class="modal">
+    <h3>批量发卡</h3>
+    <input id="gen-count" class="f-input" type="number" placeholder="数量" value="1" min="1" max="500">
+    <input id="gen-quota" class="f-input" type="number" placeholder="次数（每张卡）" value="1">
+    <input id="gen-days" class="f-input" type="number" placeholder="有效天数（0=永久）" value="0">
+    <input id="gen-note" class="f-input" type="text" placeholder="备注（可选）">
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="hideModal('modal-gen')">取消</button>
+      <button class="btn btn-primary" onclick="doGenCards()">生成</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-paynotice" class="modal-overlay" onclick="if(event.target===this)hideModal('modal-paynotice')">
+  <div class="modal">
+    <h3>手动报单</h3>
+    <input id="pn-amount" class="f-input" type="number" placeholder="金额（元）">
+    <input id="pn-who" class="f-input" type="text" placeholder="付款人/备注">
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="hideModal('modal-paynotice')">取消</button>
+      <button class="btn btn-primary" onclick="doPayNotice()">提交</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TAB BAR ==================== -->
+<div class="tab-bar" id="tab-bar" style="display:none">
+  <div class="tab-item active" onclick="switchTab('page-home',this)">
+    <div class="tab-icon">🏠</div>概览
+  </div>
+  <div class="tab-item" onclick="switchTab('page-cards',this)">
+    <div class="tab-icon">🎫</div>卡密
+  </div>
+  <div class="tab-item" onclick="switchTab('page-orders',this)">
+    <div class="tab-icon">📋</div>订单
+  </div>
+  <div class="tab-item" onclick="switchTab('page-more',this)">
+    <div class="tab-icon">⚙️</div>更多
+  </div>
+</div>
+
+<div class="loading-overlay" id="loading"><div class="spinner"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// Q07 管理助手 - Mobile SPA
+// ============================================================
+const $ = id => document.getElementById(id);
+let TOKEN = localStorage.getItem('q07_token') || '';
+let BASE = localStorage.getItem('q07_server') || 'http://1rh5wd512152.vicp.fun:8850';
+let USER = {};
+let ALL_CARDS = [], ALL_ORDERS = [];
+
+$('server-url').value = BASE;
+
+// ---- API ----
+async function api(path, method = 'GET', body = null) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+  };
+  if (TOKEN) opts.headers['X-App-Token'] = TOKEN;
+  if (body) opts.body = JSON.stringify(body);
+  try {
+    const r = await fetch(BASE + path, opts);
+    const d = await r.json();
+    if (r.status === 401) { doLogout(); return d; }
+    return d;
+  } catch (e) {
+    return { ok: 0, err: '网络错误：' + e.message };
+  }
+}
+
+// ---- Auth ----
+async function doLogin() {
+  const phone = $('login-phone').value.trim();
+  const pw = $('login-pw').value;
+  if (!phone || !pw) { $('login-err').textContent = '请输入手机号和密码'; return; }
+  BASE = $('server-url').value.trim() || BASE;
+  localStorage.setItem('q07_server', BASE);
+  showLoading(true);
+  const d = await api('/v1/app/login', 'POST', { phone, password: pw });
+  showLoading(false);
+  if (d.ok) {
+    TOKEN = d.token;
+    localStorage.setItem('q07_token', TOKEN);
+    USER = { phone: d.phone, name: d.name };
+    $('login-err').textContent = '';
+    showApp();
+    toast('登录成功');
+  } else {
+    $('login-err').textContent = d.err || '登录失败';
+  }
+}
+
+function doLogout() {
+  api('/v1/app/logout', 'POST');
+  TOKEN = '';
+  localStorage.removeItem('q07_token');
+  showPage('page-login');
+  $('tab-bar').style.display = 'none';
+}
+
+// ---- Navigation ----
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  $(id).classList.add('active');
+  const isMain = ['page-home', 'page-cards', 'page-orders', 'page-more'].includes(id);
+  $('tab-bar').style.display = isMain ? 'flex' : 'none';
+  if (id === 'page-home') loadOverview();
+  if (id === 'page-cards') loadCards();
+  if (id === 'page-orders') loadOrders();
+  if (id === 'page-alerts') loadAlerts();
+  if (id === 'page-logs') loadLogs();
+}
+
+function switchTab(id, el) {
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  showPage(id);
+}
+
+function showApp() {
+  showPage('page-home');
+  $('me-info').textContent = USER.name || USER.phone || '未知';
+  $('me-server').textContent = BASE;
+}
+
+// ---- Data loading ----
+async function loadOverview() {
+  const d = await api('/v1/app/overview');
+  if (!d.ok) return;
+  const s = d.stats || {};
+  $('stat-unused').textContent = s.unused || 0;
+  $('stat-used').textContent = s.used || 0;
+  $('stat-total').textContent = s.total || 0;
+  $('stat-pending').textContent = (d.pending || []).length;
+  $('stat-today').textContent = s.today || 0;
+  $('stat-alerts').textContent = (d.events || []).filter(e => (e.action || '').includes('risk')).length;
+  $('alert-count-badge').textContent = $('stat-alerts').textContent;
+
+  // pending orders
+  const po = $('pending-orders');
+  if ((d.pending || []).length === 0) {
+    po.innerHTML = '<div class="empty">暂无待确认订单</div>';
+  } else {
+    po.innerHTML = d.pending.map(o => orderHTML(o, true)).join('');
+  }
+
+  // recent events
+  const re = $('recent-events');
+  if ((d.events || []).length === 0) {
+    re.innerHTML = '<div class="empty">暂无动态</div>';
+  } else {
+    re.innerHTML = d.events.slice(0, 10).map(e => `
+      <div class="card-item" style="padding:10px 14px">
+        <div class="card-info">
+          <div class="card-code" style="font-size:13px">${esc(e.action || '')} ${esc(e.code || '')}</div>
+          <div class="card-meta">${fmtTime(e.ts)} ${esc(e.detail || '')}</div>
+        </div>
+      </div>`).join('');
+  }
+}
+
+async function loadCards() {
+  const d = await api('/v1/app/cards');
+  if (!d.ok) { $('cards-list').innerHTML = '<div class="empty">' + esc(d.err || '加载失败') + '</div>'; return; }
+  ALL_CARDS = d.cards || [];
+  renderCards('all');
+}
+
+function filterCards(f, el) {
+  document.querySelectorAll('#page-cards .filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderCards(f);
+}
+
+function renderCards(filter) {
+  let list = ALL_CARDS;
+  if (filter === 'unused') list = list.filter(c => !c.mid && !c.used && !c.disabled);
+  if (filter === 'used') list = list.filter(c => c.mid || c.used > 0);
+  if (filter === 'disabled') list = list.filter(c => c.disabled);
+  const el = $('cards-list');
+  if (list.length === 0) { el.innerHTML = '<div class="empty">没有符合条件的卡密</div>'; return; }
+  el.innerHTML = list.map(c => {
+    let badge = '<span class="badge badge-green">可用</span>';
+    if (c.disabled) badge = '<span class="badge badge-red">已停用</span>';
+    else if (c.mid || c.used > 0) badge = '<span class="badge badge-blue">已使用</span>';
+    return `<div class="card-item">
+      <div class="card-info">
+        <div class="card-code">${esc(c.code)}</div>
+        <div class="card-meta">
+          ${badge}
+          <span>${c.quota}次/已用${c.used}</span>
+          ${c.mid ? '<span>' + esc(c.mid) + '</span>' : ''}
+          ${c.note ? '<span>' + esc(c.note) + '</span>' : ''}
+        </div>
+      </div>
+      <div class="card-actions">
+        ${c.disabled
+          ? `<button class="btn-sm btn-sm-green" onclick="toggleCard('${esc(c.code)}')">启用</button>`
+          : `<button class="btn-sm btn-sm-red" onclick="toggleCard('${esc(c.code)}')">停用</button>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function loadOrders() {
+  const d = await api('/v1/app/overview');
+  if (!d.ok) return;
+  ALL_ORDERS = [...(d.pending || []), ...(d.recent || [])];
+  renderOrders('all');
+}
+
+function filterOrders(f, el) {
+  document.querySelectorAll('#page-orders .filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderOrders(f);
+}
+
+function renderOrders(filter) {
+  let list = ALL_ORDERS;
+  if (filter === 'pending') list = list.filter(o => o.status === 'pending' || !o.issued);
+  if (filter === 'done') list = list.filter(o => o.status === 'done' || o.issued);
+  const el = $('orders-list');
+  if (list.length === 0) { el.innerHTML = '<div class="empty">没有订单</div>'; return; }
+  el.innerHTML = list.map(o => orderHTML(o, !o.issued && o.status !== 'done')).join('');
+}
+
+function orderHTML(o, showActions) {
+  return `<div class="order-item">
+    <div class="order-top">
+      <div class="order-no">${esc(o.order_no || o.no || '')}</div>
+      <div>${o.issued ? '<span class="badge badge-green">已发卡</span>' : '<span class="badge badge-orange">待确认</span>'}</div>
+    </div>
+    <div class="order-body">
+      金额：¥${o.amount || '?'} · 套餐：${esc(o.sku || '?')}<br>
+      时间：${fmtTime(o.created || o.ts)}<br>
+      ${o.mid ? '机器码：' + esc(o.mid) : ''}
+    </div>
+    ${showActions ? `<div class="order-actions">
+      <button class="btn-sm btn-sm-green" onclick="issueOrder('${esc(o.order_no || o.no || '')}')">确认收款发卡</button>
+      <button class="btn-sm btn-sm-red" onclick="cancelOrder('${esc(o.order_no || o.no || '')}')">取消</button>
+    </div>` : ''}
+  </div>`;
+}
+
+async function loadAlerts() {
+  const d = await api('/v1/app/overview');
+  const alerts = (d.events || []).filter(e => (e.action || '').includes('risk') || (e.action || '').includes('conflict'));
+  const el = $('alerts-list');
+  if (alerts.length === 0) { el.innerHTML = '<div class="empty">暂无风控告警 👍</div>'; return; }
+  el.innerHTML = alerts.map(e => `
+    <div class="order-item" style="border-left:3px solid var(--red)">
+      <div class="order-top">
+        <div class="order-no">${esc(e.action || '')}</div>
+        <div>${fmtTime(e.ts)}</div>
+      </div>
+      <div class="order-body">卡密：${esc(e.code || '-')} · 机器码：${esc(e.mid || '-')}<br>${esc(e.detail || '')}</div>
+    </div>`).join('');
+}
+
+async function loadLogs() {
+  const d = await api('/v1/app/overview');
+  const el = $('logs-list');
+  const events = d.events || [];
+  if (events.length === 0) { el.innerHTML = '<div class="empty">暂无日志</div>'; return; }
+  el.innerHTML = events.map(e => `
+    <div class="card-item" style="padding:10px 14px">
+      <div class="card-info">
+        <div class="card-code" style="font-size:13px">${esc(e.action || '')} ${esc(e.code || '')}</div>
+        <div class="card-meta">${fmtTime(e.ts)} · ${esc(e.detail || '')} ${e.ip ? '· ' + esc(e.ip) : ''}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ---- Actions ----
+async function doGenCards() {
+  const n = parseInt($('gen-count').value) || 1;
+  const q = parseInt($('gen-quota').value) || 1;
+  const d = parseInt($('gen-days').value) || 0;
+  const note = $('gen-note').value.trim();
+  showLoading(true);
+  const r = await api('/v1/app/cards/gen', 'POST', { n, quota: q, days: d, note });
+  showLoading(false);
+  hideModal('modal-gen');
+  if (r.ok) { toast('成功生成 ' + (r.count || n) + ' 张卡'); loadCards(); }
+  else toast(r.err || '生成失败');
+}
+
+async function toggleCard(code) {
+  showLoading(true);
+  const r = await api('/v1/app/cards/toggle', 'POST', { code });
+  showLoading(false);
+  if (r.ok) { toast(r.disabled ? '已停用' : '已启用'); loadCards(); }
+  else toast(r.err || '操作失败');
+}
+
+async function issueOrder(no) {
+  showLoading(true);
+  const r = await api('/v1/app/orders/issue', 'POST', { no });
+  showLoading(false);
+  if (r.ok) { toast('已发卡'); loadOrders(); }
+  else toast(r.err || '操作失败');
+}
+
+async function cancelOrder(no) {
+  if (!confirm('确定取消订单 ' + no + '？')) return;
+  showLoading(true);
+  const r = await api('/v1/app/orders/cancel', 'POST', { no });
+  showLoading(false);
+  if (r.ok) { toast('已取消'); loadOrders(); }
+  else toast(r.err || '操作失败');
+}
+
+async function doPayNotice() {
+  const amount = $('pn-amount').value.trim();
+  const who = $('pn-who').value.trim();
+  if (!amount) { toast('请输入金额'); return; }
+  showLoading(true);
+  const r = await api('/v1/app/paynotice', 'POST', { amount, who });
+  showLoading(false);
+  hideModal('modal-paynotice');
+  if (r.ok) toast('已提交');
+  else toast(r.err || '提交失败');
+}
+
+// ---- UI helpers ----
+function showModal(id) { $(id).classList.add('show'); }
+function hideModal(id) { $(id).classList.remove('show'); }
+function showLoading(v) { $('loading').classList.toggle('show', v); }
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function fmtTime(ts) {
+  if (!ts) return '-';
+  const d = new Date(ts * 1000);
+  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+// ---- Init ----
+if (TOKEN) {
+  api('/v1/app/me').then(d => {
+    if (d.ok) { USER = d; showApp(); }
+    else showPage('page-login');
+  });
+} else {
+  showPage('page-login');
+}
+</script>
+</body>
+</html>
