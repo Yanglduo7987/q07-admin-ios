@@ -135,6 +135,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
     <div style="margin-top:18px">
       <input id="server-url" class="f-input" type="url" placeholder="服务器地址（只填到端口，不要带 /app）" style="font-size:13px;padding:10px 14px;margin-bottom:8px">
       <button class="btn-ghost" onclick="testServer()">测试服务器连接</button>
+      <button class="btn-ghost" style="margin-top:8px" onclick="openWeb()">打不开？直接用网页版登录</button>
     </div>
   </div>
 </div>
@@ -414,6 +415,17 @@ async function testServer() {
     }
   } catch (e) {
     $('login-err').textContent = '❌ 连不上：' + e.message + '｜检查手机网络、地址有无空格、服务端是否开机';
+  }
+}
+
+// 兜底：直接把 App 切到服务器上的网页版（同源，不存在跨域/混合内容限制）
+function openWeb() {
+  const u = normalizeBase($('server-url').value || BASE);
+  $('server-url').value = u;
+  BASE = u;
+  localStorage.setItem('q07_server', u);
+  if (confirm('打开服务器网页版登录？\n地址：' + u + '/app')) {
+    location.href = u + '/app';
   }
 }
 
