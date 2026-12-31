@@ -137,7 +137,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .dlg{background:var(--card);border-radius:16px;padding:22px 20px;width:100%;max-width:340px;
   box-shadow:0 12px 40px rgba(0,0,0,.25)}
 .dlg h4{font-size:16.5px;margin-bottom:10px;text-align:center}
-.dlg p{font-size:14px;color:var(--sub);line-height:1.7;text-align:center;word-break:break-all}
+.dlg p{font-size:14px;color:var(--sub);line-height:1.7;text-align:center;word-break:break-all;white-space:pre-line;
+  max-height:48vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .dlg-btns{display:flex;gap:10px;margin-top:18px}
 .dlg-btns button{flex:1;padding:11px;border-radius:10px;border:none;font-size:15px;font-weight:600}
 .dlg-cancel{background:var(--border);color:var(--text)}
@@ -150,6 +151,56 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .pr-box.show{transform:translateY(0)}
 .pr-spin{display:inline-block;width:15px;height:15px;border:2px solid var(--border);
   border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+/* ===== v1.8 ===== */
+/* 订单 tab 角标 */
+.tab-item{position:relative}
+.tab-badge{position:absolute;top:2px;left:50%;margin-left:4px;min-width:17px;height:17px;
+  padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:600;
+  display:none;align-items:center;justify-content:center;line-height:17px;box-sizing:border-box}
+.tab-badge.show{display:flex;animation:badgePop .35s ease}
+@keyframes badgePop{0%{transform:scale(.5)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+/* 今日收款条 */
+.income-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:12px 14px;margin-bottom:12px}
+.income-bar .ib-label{font-size:12.5px;color:var(--sub)}
+.income-bar .ib-val{font-size:20px;font-weight:700;color:var(--green)}
+.income-bar .ib-sub{font-size:11.5px;color:var(--sub);text-align:right;line-height:1.5}
+/* 订单卡：可展开 + 选择框 + 可复制字段 */
+.order-item{transition:border-color .18s,box-shadow .18s}
+.order-item.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+.ord-line{display:flex;align-items:center;gap:8px}
+.ord-check{flex:none;display:flex;align-items:center}
+.ord-check input{width:19px;height:19px;accent-color:var(--accent)}
+.order-no{cursor:pointer}
+.order-detail{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);
+  font-size:13px;color:var(--sub);line-height:1.9}
+.order-item.expanded .order-detail{display:block}
+.order-item.expanded .ord-more{transform:rotate(180deg)}
+.ord-more{display:inline-block;margin-left:6px;font-size:11.5px;color:var(--accent);transition:transform .18s}
+.tag-copy{display:inline-block;padding:1px 6px;border:1px solid var(--border);border-radius:5px;
+  font-size:10.5px;color:var(--sub);margin-left:6px}
+/* 批量操作条 */
+.bulk-bar{position:fixed;left:12px;right:12px;bottom:calc(66px + var(--safe-bottom));
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:10px 12px;display:none;align-items:center;gap:10px;z-index:120;
+  box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.bulk-bar.show{display:flex}
+.bulk-bar .bk-info{flex:1;font-size:13px;color:var(--sub)}
+.bulk-bar .bk-info b{color:var(--accent);font-size:15px}
+.bulk-bar button{padding:9px 14px;border-radius:10px;border:none;font-size:13.5px;font-weight:600}
+.bulk-bar .bk-sel{background:var(--border);color:var(--text)}
+.bulk-bar .bk-go{background:var(--green);color:#fff}
+.bulk-bar .bk-go:disabled{opacity:.45}
+.bulk-bar .bk-x{background:transparent;color:var(--sub);padding:9px 6px}
+/* 断网 / 服务端未开机兜底页 */
+.offline-mask{position:fixed;inset:0;background:var(--bg);z-index:450;display:none;
+  flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center}
+.offline-mask.show{display:flex}
+.offline-mask .of-icon{font-size:46px;margin-bottom:14px}
+.offline-mask h4{font-size:17px;margin-bottom:8px}
+.offline-mask p{font-size:13.5px;color:var(--sub);line-height:1.8;word-break:break-all;margin-bottom:22px;white-space:pre-line}
+.offline-mask .btn{max-width:240px}
 </style>
 </head>
 <body>
@@ -182,6 +233,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
     <button class="btn-text" onclick="doLogout()">退出</button>
   </div>
   <div class="content">
+    <div class="income-bar">
+      <div>
+        <div class="ib-label">今日收款</div>
+        <div class="ib-val" id="income-today">¥0.00</div>
+      </div>
+      <div class="ib-sub" id="income-sub">已发卡 0 单</div>
+    </div>
     <div class="stat-grid">
       <div class="stat-card">
         <div class="stat-num green" id="stat-unused">0</div>
@@ -238,6 +296,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 <div id="page-orders" class="page">
   <div class="header">
     <h2>订单管理</h2>
+    <button class="btn-text" id="bulk-toggle" onclick="toggleBulkMode()">批量</button>
   </div>
   <div class="content">
     <div class="filter-row">
@@ -351,10 +410,27 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
   </div>
   <div class="tab-item" onclick="switchTab('page-orders',this)">
     <div class="tab-icon">📋</div>订单
+    <span class="tab-badge" id="tab-badge-orders">0</span>
   </div>
   <div class="tab-item" onclick="switchTab('page-more',this)">
     <div class="tab-icon">⚙️</div>更多
   </div>
+</div>
+
+<!-- 批量发卡操作条 -->
+<div class="bulk-bar" id="bulk-bar">
+  <div class="bk-info">已选 <b id="bulk-count">0</b> 单</div>
+  <button class="bk-sel" onclick="bulkSelectAll()">全选</button>
+  <button class="bk-go" id="bulk-go" onclick="bulkIssue()" disabled>发卡</button>
+  <button class="bk-x" onclick="toggleBulkMode()">关闭</button>
+</div>
+
+<!-- 连不上服务器时的兜底页 -->
+<div class="offline-mask" id="offline">
+  <div class="of-icon">📡</div>
+  <h4>连不上服务器</h4>
+  <p id="offline-msg">服务器可能没开机，或手机网络断了</p>
+  <button class="btn btn-primary" onclick="retryOffline()">重试</button>
 </div>
 
 <div class="loading-overlay" id="loading"><div class="spinner"></div></div>
@@ -389,7 +465,7 @@ let ALL_CARDS = [], ALL_ORDERS = [];
 $('server-url').value = BASE;
 
 // ---- 版本与网络通道 ----
-const APP_VER = '1.7.0';
+const APP_VER = '1.8.0';
 // Capacitor 原生 HTTP（URLSession）：不受 WebView 跨域限制，ATS 已在 Info.plist 放开
 function nativeHttp() {
   try {
@@ -456,6 +532,7 @@ function api(path, method, body) {
   return apiRaw(path, method, body).then(function(res) {
     var d = res.data || {};
     LAST_REQ = { path: path, method: method, status: res.status, via: res.via || '?', ok: d.ok ? 1 : 0, err: d.err || '', ms: Date.now() - started };
+    hideOffline();
     if (mySeq < _reqSeq) return { ok: 0, err: '', stale: 1 }; // 过期请求，静默丢弃
     if (res.status === 401) {
       TOKEN = ''; localStorage.removeItem('q07_token');
@@ -466,6 +543,7 @@ function api(path, method, body) {
   }).catch(function(e) {
     var msg = (e && e.message) || String(e);
     LAST_REQ = { path: path, method: method, status: 0, via: nativeHttp() ? '原生+网页' : '网页', ok: 0, err: msg, ms: Date.now() - started };
+    if (TOKEN) showOffline(msg);
     return { ok: 0, err: msg };
   });
 }
@@ -557,6 +635,8 @@ function showPage(id) {
   $(id).classList.add('active');
   const isMain = ['page-home', 'page-cards', 'page-orders', 'page-more'].includes(id);
   $('tab-bar').style.display = isMain ? 'flex' : 'none';
+  var bb = $('bulk-bar');
+  if (bb) bb.classList.toggle('show', !!BULK_MODE && id === 'page-orders');
   // 同步 tab 高亮
   var tabMap = {'page-home':0, 'page-cards':1, 'page-orders':2, 'page-more':3};
   if (tabMap[id] !== undefined) {
@@ -591,6 +671,7 @@ async function loadOverview() {
     return;
   }
   const s = d.stats || {};
+  ALL_ORDERS = mergeOrders(d.pending, d.recent);
   $('stat-unused').textContent = s.cards_unused || 0;
   $('stat-used').textContent = s.cards_sold || 0;
   $('stat-total').textContent = s.cards_total || 0;
@@ -598,6 +679,8 @@ async function loadOverview() {
   $('stat-today').textContent = s.today_cards || 0;
   $('stat-alerts').textContent = (d.events || []).filter(e => (e.action || '').includes('risk')).length;
   $('alert-count-badge').textContent = $('stat-alerts').textContent;
+  updateOrderBadge();
+  updateTodayIncome();
 
   // pending orders
   const po = $('pending-orders');
@@ -665,48 +748,228 @@ function renderCards(filter) {
   }).join('');
 }
 
+// ---- 订单 ----
+var BULK_MODE = false;
+var BULK = {};                 // 勾选的订单号
+var curOrderFilter = 'all';
+
+function mergeOrders(a, b) {
+  var seen = {}, out = [];
+  (a || []).concat(b || []).forEach(function(o) {
+    var k = (o && (o.order_no || o.no)) || '';
+    if (!k || seen[k]) return;
+    seen[k] = 1; out.push(o);
+  });
+  return out;
+}
+function isOrderDone(o) { return !!(o && (o.code || o.status === 'paid' || o.status === 'canceled')); }
+function pendingCount() {
+  return ALL_ORDERS.filter(function(o) { return !isOrderDone(o); }).length;
+}
+function updateOrderBadge(n) {
+  var el = $('tab-badge-orders');
+  if (!el) return;
+  if (n === undefined) n = pendingCount();
+  if (n > 0) {
+    el.textContent = n > 99 ? '99+' : String(n);
+    if (!el.classList.contains('show')) el.classList.add('show');
+  } else {
+    el.classList.remove('show');
+  }
+}
+// 今日收款：按今天已发卡的订单金额累加
+function updateTodayIncome() {
+  var st = new Date(); st.setHours(0, 0, 0, 0);
+  var from = st.getTime() / 1000;
+  var sum = 0, cnt = 0;
+  ALL_ORDERS.forEach(function(o) {
+    var t = Number(o.created || o.ts || 0);
+    if (t > 1e12) t = t / 1000;   // 兼容毫秒时间戳
+    if (!t || t < from) return;
+    if (o.status === 'canceled' || !isOrderDone(o)) return;
+    sum += Number(o.price) || 0;
+    cnt++;
+  });
+  var v = $('income-today'), s = $('income-sub');
+  if (v) v.textContent = '¥' + sum.toFixed(2);
+  if (s) s.textContent = '今日已发卡 ' + cnt + ' 单';
+}
+
 async function loadOrders() {
   const d = await api('/v1/app/overview');
-  if (!d.ok) { $('orders-list').innerHTML = '<div class="empty">' + esc(d.err || '加载失败') + '</div>'; return; }
-  ALL_ORDERS = [...(d.pending || []), ...(d.recent || [])];
-  renderOrders('all');
+  if (!d.ok) {
+    $('orders-list').innerHTML = '<div class="empty">' + esc(d.err || '加载失败') + '</div>';
+    return;
+  }
+  ALL_ORDERS = mergeOrders(d.pending, d.recent);
+  updateOrderBadge();
+  updateTodayIncome();
+  renderOrders(curOrderFilter);
 }
 
 function filterOrders(f, el) {
+  curOrderFilter = f;
   document.querySelectorAll('#page-orders .filter-btn').forEach(b => b.classList.remove('active'));
-  el.classList.add('active');
+  if (el) el.classList.add('active');
   renderOrders(f);
 }
 
 function renderOrders(filter) {
+  curOrderFilter = filter || curOrderFilter;
   let list = ALL_ORDERS;
-  var isDone = function(o) { return o.code || o.status === 'paid' || o.status === 'canceled'; };
-  if (filter === 'pending') list = list.filter(function(o) { return !isDone(o); });
-  if (filter === 'done') list = list.filter(isDone);
+  if (filter === 'pending') list = list.filter(function(o) { return !isOrderDone(o); });
+  if (filter === 'done') list = list.filter(isOrderDone);
+  // 待确认的排前面，同组按时间倒序
+  list = list.slice().sort(function(a, b) {
+    var da = isOrderDone(a) ? 1 : 0, db = isOrderDone(b) ? 1 : 0;
+    if (da !== db) return da - db;
+    return (b.created || b.ts || 0) - (a.created || a.ts || 0);
+  });
   const el = $('orders-list');
-  if (list.length === 0) { el.innerHTML = '<div class="empty">没有订单</div>'; return; }
-  el.innerHTML = list.map(function(o) { return orderHTML(o, !isDone(o)); }).join('');
+  if (list.length === 0) { el.innerHTML = '<div class="empty">没有订单</div>'; }
+  else { el.innerHTML = list.map(function(o) { return orderHTML(o, !isOrderDone(o)); }).join(''); }
+  var bar = $('bulk-bar');
+  if (bar) bar.classList.toggle('show', BULK_MODE && activePageId() === 'page-orders');
+  updateBulkBar();
 }
 
 function orderHTML(o, showActions) {
   var no = o.order_no || o.no || '';
-  var done = o.code || o.status === 'paid' || o.status === 'canceled';
-  return '<div class="order-item">' +
-    '<div class="order-top">' +
-      '<div class="order-no">' + esc(no) + '</div>' +
-      '<div>' + (o.status === 'canceled' ? '<span class="badge badge-gray">已取消</span>' : (o.code ? '<span class="badge badge-green">已发卡</span>' : '<span class="badge badge-orange">待确认</span>')) + '</div>' +
+  var done = isOrderDone(o);
+  var canceled = o.status === 'canceled';
+  var picked = !!BULK[no];
+  var badge = canceled ? '<span class="badge badge-gray">已取消</span>'
+    : (o.code ? '<span class="badge badge-green">已发卡</span>' : '<span class="badge badge-orange">待确认</span>');
+  var safeNo = encodeURIComponent(no);
+  return '<div class="order-item' + (picked ? ' sel' : '') + '" data-no="' + esc(no) + '">' +
+    '<div class="order-top ord-line">' +
+      (BULK_MODE && !done && activePageId() === 'page-orders' ? '<label class="ord-check">' : '') +
+      (BULK_MODE && !done && activePageId() === 'page-orders' ? '<input type="checkbox" data-bulk="' + esc(no) + '"' + (picked ? ' checked' : '') + ' onchange="toggleBulk(this.dataset.bulk,this.checked)"></label>' : '') +
+      '<div class="order-no" data-copy="' + esc(no) + '" onclick="copyVal(event,this)">' + esc(no) + '</div>' +
+      '<div>' + badge + '</div>' +
     '</div>' +
-    '<div class="order-body">' +
+    '<div class="order-body" onclick="toggleOrder(this)">' +
       '金额：¥' + (o.price ? Number(o.price).toFixed(2) : '?') + ' · 套餐：' + esc(o.sku || '?') + '<br>' +
-      '时间：' + fmtTime(o.created || o.ts) + '<br>' +
-      (o.mid ? '机器码：' + esc(o.mid) : '') +
+      '时间：' + fmtTime(o.created || o.ts) +
+      '<span class="ord-more">展开 ▾</span>' +
+    '</div>' +
+    '<div class="order-detail">' +
+      '订单号：' + esc(no) + ' <span class="tag-copy" data-copy="' + esc(no) + '" onclick="copyVal(event,this)">复制</span><br>' +
+      '金额：¥' + (o.price ? Number(o.price).toFixed(2) : '?') + '　套餐：' + esc(o.sku || '?') + '<br>' +
+      '下单时间：' + fmtTime(o.created || o.ts) + '<br>' +
+      (o.mid ? '机器码：' + esc(o.mid) + ' <span class="tag-copy" data-copy="' + esc(o.mid) + '" onclick="copyVal(event,this)">复制</span><br>' : '') +
+      (o.code ? '卡密：' + esc(o.code) + ' <span class="tag-copy" data-copy="' + esc(o.code) + '" onclick="copyVal(event,this)">复制</span><br>' : '') +
+      (o.note ? '备注：' + esc(o.note) + '<br>' : '') +
+      '状态：' + (canceled ? '已取消' : (o.code ? '已发卡' : '待确认')) +
     '</div>' +
     (showActions && !done ? '<div class="order-actions">' +
-      '<button class="btn-sm btn-sm-green" onclick="issueOrder(&#39;' + encodeURIComponent(no) + '&#39;)">确认收款发卡</button>' +
-      '<button class="btn-sm btn-sm-red" onclick="cancelOrder(&#39;' + encodeURIComponent(no) + '&#39;)">取消</button>' +
+      '<button class="btn-sm btn-sm-green" onclick="issueOrder(&#39;' + safeNo + '&#39;)">确认收款发卡</button>' +
+      '<button class="btn-sm btn-sm-red" onclick="cancelOrder(&#39;' + safeNo + '&#39;)">取消</button>' +
     '</div>' : '') +
   '</div>';
 }
+
+// 点订单号 / 卡密 / 机器码就复制
+function copyVal(ev, el) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  var v = (el && el.dataset) ? el.dataset.copy : '';
+  if (!v) return;
+  copyText(v);
+}
+// 点卡片正文展开/收起详情
+function toggleOrder(el) {
+  var card = el.closest ? el.closest('.order-item') : null;
+  if (card) card.classList.toggle('expanded');
+}
+
+// ---- 批量发卡 ----
+function toggleBulkMode() {
+  BULK_MODE = !BULK_MODE;
+  if (!BULK_MODE) BULK = {};
+  var btn = $('bulk-toggle');
+  if (btn) btn.textContent = BULK_MODE ? '退出批量' : '批量';
+  var bar = $('bulk-bar');
+  if (bar) bar.classList.toggle('show', BULK_MODE && activePageId() === 'page-orders');
+  renderOrders(curOrderFilter);
+  if (BULK_MODE) toast('勾选待确认订单，再点右下角「发卡」');
+}
+function toggleBulk(no, on) {
+  if (!no) return;
+  if (on) BULK[no] = 1; else delete BULK[no];
+  var card = document.querySelector('.order-item[data-no="' + String(no).replace(/"/g, '') + '"]');
+  if (card) card.classList.toggle('sel', !!on);
+  updateBulkBar();
+}
+function bulkList() { return Object.keys(BULK); }
+function updateBulkBar() {
+  var n = bulkList().length;
+  if ($('bulk-count')) $('bulk-count').textContent = n;
+  if ($('bulk-go')) $('bulk-go').disabled = (n === 0);
+}
+function bulkSelectAll() {
+  var list = ALL_ORDERS.filter(function(o) { return !isOrderDone(o); });
+  if (list.length === 0) { toast('没有待确认订单'); return; }
+  if (bulkList().length >= list.length) {
+    BULK = {};
+  } else {
+    BULK = {};
+    list.forEach(function(o) { BULK[o.order_no || o.no] = 1; });
+  }
+  renderOrders(curOrderFilter);
+  updateBulkBar();
+}
+async function bulkIssue() {
+  var list = bulkList();
+  if (!list.length) { toast('先勾选要发卡的订单'); return; }
+  const go = await uiConfirm('一次给 ' + list.length + ' 单确认收款并发出卡密？', '批量发卡', '开始发卡');
+  if (!go) return;
+  showLoading(true);
+  var pairs = [], fails = [];
+  for (var i = 0; i < list.length; i++) {
+    var no = list[i];
+    var r = await api('/v1/app/orders/issue', 'POST', { no: no });
+    if (r.ok) {
+      var code = r.code || r.card || (Array.isArray(r.codes) ? r.codes[0] : '') || '(服务端未返回卡密)';
+      pairs.push(no + '\t' + code);
+    } else {
+      fails.push(no + '：' + (r.err || '失败'));
+    }
+  }
+  showLoading(false);
+  BULK = {}; BULK_MODE = false;
+  var btn = $('bulk-toggle'); if (btn) btn.textContent = '批量';
+  var bar = $('bulk-bar'); if (bar) bar.classList.remove('show');
+  await loadOrders();
+  if (pairs.length) {
+    var txt = pairs.map(function(s) { return s.replace('\t', '  →  '); }).join('\n');
+    _dlgShow('批量发卡结果', pairs.length + ' 单成功' + (fails.length ? '，' + fails.length + ' 单失败' : '') + '\n\n' + txt,
+      [{ text: '关闭', cls: 'dlg-cancel' },
+       { text: '复制全部卡密', cls: 'dlg-ok', onPick: function() { copyText(pairs.map(function(s) { return s.split('\t')[1]; }).join('\n')); } }]);
+    if (fails.length) setTimeout(function() { uiAlert('这些单失败了：\n\n' + fails.join('\n'), '部分失败'); }, 60);
+  } else {
+    uiAlert('全部失败：\n\n' + fails.join('\n'), '发卡失败');
+  }
+}
+
+// ---- 断网 / 服务端未开机兜底 ----
+function showOffline(msg) {
+  var el = $('offline');
+  if (!el) return;
+  var p = $('offline-msg');
+  if (p) p.textContent = (msg || '连不上服务器') + '\n服务器可能没开机，或手机网络断了';
+  el.classList.add('show');
+}
+function hideOffline() {
+  var el = $('offline');
+  if (el) el.classList.remove('show');
+}
+async function retryOffline() {
+  hideOffline();
+  showLoading(true);
+  try { await refreshCurrent(); } catch (e) {}
+  showLoading(false);
+}
+
 
 async function loadAlerts() {
   const d = await api('/v1/app/overview');
@@ -762,12 +1025,13 @@ async function toggleCard(code) {
 }
 
 async function issueOrder(no) {
+  no = decodeURIComponent(no || '');
   showLoading(true);
-  const r = await api('/v1/app/orders/issue', 'POST', { no });
+  const r = await api('/v1/app/orders/issue', 'POST', { no: no });
   showLoading(false);
   if (r.ok) {
     const code = r.code || r.card || (Array.isArray(r.codes) ? r.codes[0] : '') || '';
-    loadOrders();
+    if (activePageId() === 'page-home') loadOverview(); else loadOrders();
     if (code) copyDialog('发卡成功', '卡密：' + code, code);
     else toastOk('已发卡');
   } else {
@@ -776,12 +1040,16 @@ async function issueOrder(no) {
 }
 
 async function cancelOrder(no) {
+  no = decodeURIComponent(no || '');
   const ok = await uiConfirm('确定取消这笔订单？', '取消订单 ' + no, '确定取消', true);
   if (!ok) return;
   showLoading(true);
-  const r = await api('/v1/app/orders/cancel', 'POST', { no });
+  const r = await api('/v1/app/orders/cancel', 'POST', { no: no });
   showLoading(false);
-  if (r.ok) { toastOk('已取消'); loadOrders(); }
+  if (r.ok) {
+    toastOk('已取消');
+    if (activePageId() === 'page-home') loadOverview(); else loadOrders();
+  }
   else toastError('取消失败：' + (r.err || '未知错误') + (r.stale ? '（被新请求覆盖，请再点一次）' : ''));
 }
 
