@@ -44,15 +44,15 @@ def make_logo(card_w, tilt=-7):
     bx, by = pad, pad
     d.rounded_rectangle([bx, by, bx + cw, by + ch], radius=rad, fill=(255, 255, 255, 255))
 
-    fsize = int(cw * 0.46)
+    fsize = int(cw * 0.38)
     font = ImageFont.truetype(ARIAL_BLACK, fsize)
-    txt = "Q7"
+    txt = "Q07"
     bb = d.textbbox((0, 0), txt, font=font)
     tw, th = bb[2] - bb[0], bb[3] - bb[1]
     tx = bx + (cw - tw) / 2 - bb[0] + cw * 0.018
     ty = by + (ch - th) / 2 - bb[1] - ch * 0.02
     d.text((tx, ty), txt, font=font, fill=INK + (255,))
-    lw = int(cw * 0.38)
+    lw = int(cw * 0.34)
     lh = max(3, int(cw * 0.025))
     ly = ty + bb[1] + th + ch * 0.07
     d.rounded_rectangle([bx + (cw - lw) / 2, ly, bx + (cw + lw) / 2, ly + lh],
