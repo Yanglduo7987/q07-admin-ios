@@ -136,6 +136,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
       <input id="server-url" class="f-input" type="url" placeholder="服务器地址（只填到端口，不要带 /app）" style="font-size:13px;padding:10px 14px;margin-bottom:8px">
       <button class="btn-ghost" onclick="testServer()">测试服务器连接</button>
       <button class="btn-ghost" style="margin-top:8px" onclick="openWeb()">打不开？直接用网页版登录</button>
+      <div id="diag" style="text-align:center;color:var(--sub);font-size:11.5px;margin-top:12px;line-height:1.7"></div>
     </div>
   </div>
 </div>
@@ -343,20 +344,65 @@ let ALL_CARDS = [], ALL_ORDERS = [];
 $('server-url').value = BASE;
 
 // ---- API ----
-async function api(path, method = 'GET', body = null) {
-  const opts = {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-  };
-  if (TOKEN) opts.headers['X-App-Token'] = TOKEN;
-  if (body) opts.body = JSON.stringify(body);
+// v1.5：优先走 Capacitor 原生 HTTP 通道（URLSession），它不受 WebView 跨域(CORS)限制、
+// ATS 也已在本工程 Info.plist 放开；原生通道拿不到时再退回网页 fetch。
+const APP_VER = '1.5.0';
+function nativeHttp() {
   try {
-    const r = await fetch(BASE + path, opts);
+    if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.CapacitorHttp) return Capacitor.Plugins.CapacitorHttp;
+  } catch (e) {}
+  try { if (window.CapacitorHttp) return window.CapacitorHttp; } catch (e) {}
+  return null;
+}
+function hasNativeChannel() { return !!nativeHttp(); }
+
+async function requestJson(path, method, body) {
+  const url = BASE + path;
+  const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+  if (TOKEN) headers['X-App-Token'] = TOKEN;
+  let nativeErr = '';
+  const nh = nativeHttp();
+  if (nh) {
+    try {
+      const res = await nh.request({
+        url: url,
+        method: method,
+        headers: headers,
+        data: (body === null || body === undefined) ? undefined : body,
+        connectTimeout: 15000,
+        readTimeout: 15000,
+        responseType: 'json',
+      });
+      let d = res.data;
+      if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = null; } }
+      if (!d || typeof d !== 'object') d = { ok: 0, err: '返回内容无法解析' };
+      return { status: res.status, data: d, via: '原生' };
+    } catch (e) {
+      nativeErr = (e && (e.message || e.errorMessage)) || String(e);
+    }
+  }
+  try {
+    const r = await fetch(url, {
+      method: method,
+      headers: headers,
+      body: (body === null || body === undefined) ? undefined : JSON.stringify(body),
+    });
     const d = await r.json();
-    if (r.status === 401) { doLogout(); return d; }
-    return d;
+    return { status: r.status, data: d, via: '网页' };
   } catch (e) {
-    return { ok: 0, err: '网络错误：' + e.message + '（请求 ' + BASE + path + '）' };
+    const msg = ((e && e.message) ? e.message : String(e)) + (nativeErr ? '；原生通道失败原因：' + nativeErr : '');
+    throw new Error(msg);
+  }
+}
+
+async function api(path, method = 'GET', body = null) {
+  try {
+    const r = await requestJson(path, method, body);
+    if (r.status === 401) { doLogout(); return r.data; }
+    return r.data;
+  } catch (e) {
+    const msg = (e && e.message) ? e.message : String(e);
+    return { ok: 0, err: '网络错误：' + msg + '（请求 ' + BASE + path + '）' };
   }
 }
 
@@ -402,19 +448,18 @@ async function testServer() {
   BASE = u;
   $('login-err').textContent = '正在测试 ' + u + ' …';
   try {
-    const r = await fetch(u + '/v1/app/login', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
-    });
-    const t = await r.text();
-    if (/^\s*\{/.test(t)) {
-      $('login-err').textContent = '✅ 服务器正常（HTTP ' + r.status + '），可以登录了';
+    const r = await requestJson('/v1/app/login', 'POST', {});
+    const d = r.data || {};
+    if (d && typeof d === 'object' && ('ok' in d || 'token' in d)) {
+      $('login-err').textContent = '✅ 服务器正常（' + r.via + '通道，HTTP ' + r.status + '），可以登录了';
     } else if (r.status === 404) {
       $('login-err').textContent = '⚠️ 能连上但接口不存在：地址可能多写了 /app 或端口不对';
     } else {
-      $('login-err').textContent = '⚠️ 连上了但返回异常（HTTP ' + r.status + '），地址可能不对';
+      $('login-err').textContent = '⚠️ 连上了但返回异常（HTTP ' + r.status + '，' + r.via + '通道），地址可能不对';
     }
   } catch (e) {
-    $('login-err').textContent = '❌ 连不上：' + e.message + '｜检查手机网络、地址有无空格、服务端是否开机';
+    const msg = (e && e.message) ? e.message : String(e);
+    $('login-err').textContent = '❌ 连不上（' + (hasNativeChannel() ? '原生与网页通道都失败' : '当前只有网页通道，可能被跨域拦截') + '）：' + msg;
   }
 }
 
@@ -704,13 +749,23 @@ function fmtTime(ts) {
 }
 
 // ---- Init ----
+// 登录页底部诊断行：一眼看出装的是哪版、原生通道是否可用（自助排查用）
+function fillDiag() {
+  const el = $('diag');
+  if (!el) return;
+  const nh = hasNativeChannel();
+  el.innerHTML = '版本 ' + APP_VER + ' ｜ 网络通道：' + (nh ? '<b style="color:var(--green)">原生(不受跨域限制)</b>' : '<span style="color:var(--orange)">网页(fetch)</span>');
+}
+fillDiag();
+
 if (TOKEN) {
   api('/v1/app/me').then(d => {
     if (d.ok) { USER = d; showApp(); }
-    else { showPage('page-login'); tryAutoLogin(); }
+    else { showPage('page-login'); fillDiag(); tryAutoLogin(); }
   });
 } else {
   showPage('page-login');
+  fillDiag();
   tryAutoLogin();
 }
 </script>
