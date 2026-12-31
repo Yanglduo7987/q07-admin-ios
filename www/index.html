@@ -29,6 +29,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
   font-size:16px;background:var(--card);color:var(--text);margin-bottom:14px;outline:none;
   transition:border .2s}
 .f-input:focus{border-color:var(--accent)}
+.remember-row{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--sub);
+  margin:-4px 0 12px;padding-left:2px;-webkit-user-select:none;user-select:none}
+.remember-row input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);flex:none}
 .btn{width:100%;padding:15px;border:none;border-radius:12px;font-size:17px;font-weight:600;
   cursor:pointer;transition:opacity .15s}
 .btn:active{opacity:.75}
@@ -123,6 +126,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
     </div>
     <input id="login-phone" class="f-input" type="tel" placeholder="手机号" maxlength="11">
     <input id="login-pw" class="f-input" type="password" placeholder="密码">
+    <label class="remember-row"><input type="checkbox" id="login-remember" checked> 记住账号密码（下次自动登录）</label>
     <div id="login-err" class="err-msg"></div>
     <button class="btn btn-primary" onclick="doLogin()">登 录</button>
     <div style="margin-top:18px">
@@ -341,10 +345,44 @@ async function api(path, method = 'GET', body = null) {
 }
 
 // ---- Auth ----
-async function doLogin() {
+// 账号密码记忆：存在本机 localStorage，Base64 混淆（仅防肩窥，不是加密）
+const CRED_KEY = 'q07_cred';
+function saveCred(phone, pw) {
+  try { localStorage.setItem(CRED_KEY, btoa(unescape(encodeURIComponent(phone + '\u0001' + pw)))); } catch (e) {}
+}
+function clearCred() { try { localStorage.removeItem(CRED_KEY); } catch (e) {} }
+function loadCred() {
+  try {
+    const raw = localStorage.getItem(CRED_KEY);
+    if (!raw) return null;
+    const s = decodeURIComponent(escape(atob(raw)));
+    const i = s.indexOf('\u0001');
+    if (i < 0) return null;
+    return { phone: s.slice(0, i), pw: s.slice(i + 1) };
+  } catch (e) { return null; }
+}
+let AUTO_TRIED = false;
+function prefillCred() {
+  const c = loadCred();
+  $('login-remember').checked = true;
+  if (!c) return null;
+  $('login-phone').value = c.phone;
+  $('login-pw').value = c.pw;
+  return c;
+}
+function tryAutoLogin() {
+  if (AUTO_TRIED) return;
+  const c = prefillCred();
+  if (!c || !c.phone || !c.pw) return;
+  AUTO_TRIED = true;
+  $('login-err').textContent = '';
+  doLogin(true);
+}
+
+async function doLogin(silent) {
   const phone = $('login-phone').value.trim();
   const pw = $('login-pw').value;
-  if (!phone || !pw) { $('login-err').textContent = '请输入手机号和密码'; return; }
+  if (!phone || !pw) { if (!silent) $('login-err').textContent = '请输入手机号和密码'; return; }
   BASE = $('server-url').value.trim() || BASE;
   localStorage.setItem('q07_server', BASE);
   showLoading(true);
@@ -353,12 +391,15 @@ async function doLogin() {
   if (d.ok) {
     TOKEN = d.token;
     localStorage.setItem('q07_token', TOKEN);
+    if ($('login-remember').checked) saveCred(phone, pw); else clearCred();
     USER = { phone: d.phone, name: d.name };
     $('login-err').textContent = '';
+    $('login-pw').blur();
     showApp();
-    toast('登录成功');
+    if (!silent) toast('登录成功');
   } else {
-    $('login-err').textContent = d.err || '登录失败';
+    $('login-pw').value = '';
+    $('login-err').textContent = (silent ? '自动登录失败：' : '') + (d.err || '登录失败');
   }
 }
 
@@ -615,10 +656,11 @@ function fmtTime(ts) {
 if (TOKEN) {
   api('/v1/app/me').then(d => {
     if (d.ok) { USER = d; showApp(); }
-    else showPage('page-login');
+    else { showPage('page-login'); tryAutoLogin(); }
   });
 } else {
   showPage('page-login');
+  tryAutoLogin();
 }
 </script>
 </body>
