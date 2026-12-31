@@ -176,8 +176,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .order-detail{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);
   font-size:13px;color:var(--sub);line-height:1.9}
 .order-item.expanded .order-detail{display:block}
-.order-item.expanded .ord-more{transform:rotate(180deg)}
-.ord-more{display:inline-block;margin-left:6px;font-size:11.5px;color:var(--accent);transition:transform .18s}
+.ord-more{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:11.5px;color:var(--accent)}
+.ord-more b{font-weight:400}
+.ord-more .om-c{display:none}
+.ord-more .om-a{display:inline-block;font-style:normal;transition:transform .18s}
+.order-item.expanded .ord-more .om-a{transform:rotate(180deg)}
+.order-item.expanded .ord-more .om-o{display:none}
+.order-item.expanded .ord-more .om-c{display:inline}
 .tag-copy{display:inline-block;padding:1px 6px;border:1px solid var(--border);border-radius:5px;
   font-size:10.5px;color:var(--sub);margin-left:6px}
 /* 批量操作条 */
@@ -465,7 +470,7 @@ let ALL_CARDS = [], ALL_ORDERS = [];
 $('server-url').value = BASE;
 
 // ---- 版本与网络通道 ----
-const APP_VER = '1.8.3';
+const APP_VER = '1.8.4';
 // Capacitor 原生 HTTP（URLSession）：不受 WebView 跨域限制，ATS 已在 Info.plist 放开
 function nativeHttp() {
   try {
@@ -851,12 +856,10 @@ function orderHTML(o, showActions) {
     '<div class="order-body" onclick="toggleOrder(this)">' +
       '金额：¥' + (o.price ? Number(o.price).toFixed(2) : '?') + ' · 套餐：' + esc(o.sku || '?') + '<br>' +
       '时间：' + fmtTime(o.created || o.ts) +
-      '<span class="ord-more">展开 ▾</span>' +
+      '<span class="ord-more"><b class="om-o">展开</b><b class="om-c">收起</b><i class="om-a">▾</i></span>' +
     '</div>' +
     '<div class="order-detail">' +
       '订单号：' + esc(no) + ' <span class="tag-copy" data-copy="' + esc(no) + '" onclick="copyVal(event,this)">复制</span><br>' +
-      '金额：¥' + (o.price ? Number(o.price).toFixed(2) : '?') + '　套餐：' + esc(o.sku || '?') + '<br>' +
-      '下单时间：' + fmtTime(o.created || o.ts) + '<br>' +
       (o.mid ? '机器码：' + esc(o.mid) + ' <span class="tag-copy" data-copy="' + esc(o.mid) + '" onclick="copyVal(event,this)">复制</span><br>' : '') +
       (o.code ? '卡密：' + esc(o.code) + ' <span class="tag-copy" data-copy="' + esc(o.code) + '" onclick="copyVal(event,this)">复制</span><br>' : '') +
       (o.note ? '备注：' + esc(o.note) + '<br>' : '') +
